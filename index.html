@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#A9DAEA">
+<title>Freba, tablero de la revista</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23A9DAEA'/%3E%3Cpath d='M7 6h18v6H14v3h9v6h-9v6H7z' fill='%2314213D'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Anybody";src:url(fonts/anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+@font-face{font-family:"Familjen Grotesk";src:url(fonts/familjen-grotesk.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  --tinta:#14213D; --tinta-2:#4A5A75; --azul:#A9DAEA; --azul-claro:#EAF5F9; --linea:#BFDCE7;
+  --papel:#fff; --lapiz:#C4203A; --enlace:#1B5C84;
+  --pendiente:#8FA3B5; --curso:#2C7DB0; --revision:#F5C518; --bloqueada:#C4203A; --hecha:#2B8364;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--azul-claro);color:var(--tinta);font:400 1rem/1.45 "Familjen Grotesk",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--curso);outline-offset:2px}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+ul{list-style:none}
+.marca{font-family:"Anybody",sans-serif;font-weight:900;font-stretch:150%;letter-spacing:-.045em;line-height:.8}
+
+.boton{min-height:44px;padding:.5rem 1.1rem;border:2px solid var(--tinta);background:var(--tinta);color:#fff;font-weight:600}
+.boton:hover{background:#26385f}
+.boton.claro{background:transparent;color:var(--tinta)}
+.boton.claro:hover{background:rgba(20,33,61,.08)}
+.boton.peligro{border-color:var(--lapiz);color:var(--lapiz);background:transparent}
+.boton.peligro:hover{background:var(--lapiz);color:#fff}
+.boton:disabled{opacity:.55;cursor:default}
+.texto{min-height:44px;border:0;background:none;padding:.5rem 0;color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+label{display:block;font-weight:600;margin-bottom:.3rem}
+.campo{margin-bottom:1.1rem;min-width:0}
+input,select,textarea{width:100%;min-width:0;min-height:44px;padding:.55rem .7rem;border:1.5px solid var(--tinta-2);border-radius:0;background:#fff}
+input[type=date]{-webkit-appearance:none;appearance:none}
+textarea{min-height:6rem;resize:vertical;display:block}
+.error{color:var(--lapiz);font-weight:600;margin-bottom:1rem}
+
+/* Acceso: la portada */
+.portada{min-height:100vh;min-height:100dvh;background:var(--azul);display:flex;flex-direction:column;justify-content:space-between;gap:3rem;padding:clamp(1.25rem,4vw,3rem);overflow:hidden}
+.portada .marca{font-size:18.4vw;margin:.08em 0 0 -.05em;white-space:nowrap}
+.portada form{width:100%;max-width:25rem}
+.portada h2{font-size:1.5rem;line-height:1.2;margin-bottom:1.2rem}
+.portada input{border-color:var(--tinta)}
+.portada .error{color:#8A0F26}
+.portada ol{margin:0 0 1.2rem;padding-left:1.2rem}
+.portada li{margin-bottom:.35rem}
+.portada a{color:inherit}
+.portada .nota{margin-bottom:1.2rem}
+.portada .fila{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+
+/* Cabecera */
+.cabecera{background:var(--azul);padding:1.1rem clamp(1rem,3vw,2.25rem) 0;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;overflow:hidden}
+.cabecera .marca{font-size:clamp(3.2rem,12vw,8rem);margin:0 0 -.02em -.05em}
+.quien{text-align:right;padding-bottom:.35rem;line-height:1.25}
+.quien strong{display:block}
+.quien .texto{padding:.35rem 0}
+.barra{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--tinta);padding:.6rem clamp(1rem,3vw,2.25rem);display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center}
+.grupo{display:flex;gap:.25rem}
+.grupo button{min-height:44px;border:0;background:none;padding:.4rem .7rem;color:var(--tinta-2);font-weight:600}
+.grupo button:hover{color:var(--tinta)}
+.grupo button[aria-pressed=true]{background:var(--azul);color:var(--tinta)}
+.estado{margin-left:auto;color:var(--tinta-2);font-size:.95rem}
+.estado.mal{color:var(--lapiz);font-weight:600}
+main{padding:1.25rem clamp(1rem,3vw,2.25rem) 4rem}
+.vacio{max-width:32rem;padding:2.5rem 0;font-size:1.15rem}
+.vacio h2{font-size:1.6rem;line-height:1.2;margin-bottom:.5rem}
+.vacio .boton{margin-top:1.2rem}
+
+/* Tablero */
+.tablero{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem;align-items:start}
+.columna{min-height:9rem;padding-bottom:1rem}
+.columna.encima{background:rgba(169,218,234,.6);outline:2px dashed var(--curso);outline-offset:4px}
+.columna h2{font-size:1.1rem;display:flex;justify-content:space-between;border-top:6px solid var(--c);padding:.5rem 0 .6rem}
+.columna h2 span{font-weight:400;color:var(--tinta-2)}
+.columna>p{color:var(--tinta-2)}
+.tarjeta{background:#fff;border:1px solid var(--linea);margin-bottom:.6rem;padding:.8rem .85rem .85rem}
+.tarjeta[draggable=true]{cursor:grab}
+.tarjeta.mueve{opacity:.45}
+.tarjeta h3{font-size:1.08rem;line-height:1.25;overflow-wrap:anywhere}
+.tarjeta h3 button{display:block;width:100%;text-align:left;border:0;background:none;padding:0 0 .35rem;font-weight:600}
+.tarjeta h3 button:hover{text-decoration:underline;text-underline-offset:3px}
+.datos{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.1rem .8rem;color:var(--tinta-2);font-size:.98rem}
+.datos b{color:var(--tinta);font-weight:600}
+.tarde{color:var(--lapiz);font-weight:600}
+.tarjeta select{margin-top:.6rem;border-color:var(--linea);background:var(--azul-claro)}
+
+/* Calendario */
+.calendario{background:#fff;border:1px solid var(--linea);overflow-x:auto;overscroll-behavior-x:contain}
+.plano{position:relative;--d:20px;background-image:linear-gradient(90deg,var(--linea) 1px,transparent 1px);background-size:calc(var(--d)*7) 100%;padding-bottom:.75rem}
+.meses{position:relative;height:3.4rem;margin-bottom:1.1rem;border-bottom:1px solid var(--linea);background:#fff}
+.meses .mes,.meses .dia{position:absolute;white-space:nowrap}
+.meses .mes{top:.3rem;font-weight:600}
+.meses .mes span{position:sticky;left:5px;padding:0 5px}
+.meses .dia{bottom:.2rem;padding-left:5px;color:var(--tinta-2);font-size:.9rem}
+.hoy{position:absolute;top:3.4rem;bottom:0;width:2px;background:var(--lapiz)}
+.hoy span{position:absolute;top:0;left:0;background:var(--lapiz);color:#fff;font-size:.85rem;line-height:1.3;padding:0 .35rem}
+.linea{position:relative;display:flex;align-items:flex-start;width:100%;border:0;background:none;text-align:left;padding:.6rem 0 0;height:3.6rem}
+.linea:hover .nombre{text-decoration:underline;text-underline-offset:3px}
+.linea:focus-visible{outline-offset:-3px}
+.nombre{position:sticky;left:.75rem;display:inline-block;max-width:min(78vw,34rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;padding:0 .3rem;font-weight:600;z-index:1}
+.nombre small{font-size:.92rem;font-weight:400;color:var(--tinta-2);margin-left:.4rem}
+.tramo{position:absolute;bottom:.35rem;height:.8rem;background:var(--c)}
+
+/* Ficha */
+dialog{border:0;padding:0;margin:0 0 0 auto;width:min(34rem,100vw);max-width:none;height:100vh;height:100dvh;max-height:none;background:#fff;color:inherit;border-left:2px solid var(--tinta)}
+dialog::backdrop{background:rgba(20,33,61,.45)}
+.ficha{padding:1rem clamp(1.1rem,4vw,1.9rem) 3rem}
+.ficha .cerrar{display:flex;justify-content:flex-end}
+.ficha h2{font-size:1.65rem;line-height:1.15;margin-bottom:1.1rem;overflow-wrap:anywhere}
+.ficha .dos{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+.ficha dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.2rem;margin-bottom:1.2rem}
+.ficha dt{color:var(--tinta-2)}
+.ficha .descripcion{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:1.2rem}
+.acciones{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between}
+.comentarios{border-top:2px solid var(--tinta);margin-top:1.8rem;padding-top:1rem}
+.comentarios h3{font-size:1.2rem;margin-bottom:.8rem}
+.comentarios li{padding:.7rem .85rem;background:var(--azul-claro);margin-bottom:.5rem}
+.comentarios li p{white-space:pre-wrap;overflow-wrap:anywhere}
+.comentarios time{color:var(--tinta-2);margin-left:.4rem;font-size:.95rem}
+.comentarios form{margin-top:1rem}
+.comentarios textarea{min-height:5rem;margin-bottom:.6rem}
+
+.aviso{position:fixed;inset:auto 1rem 1rem;margin:0 auto;max-width:30rem;width:auto;height:auto;background:var(--tinta);color:#fff;border:0;padding:.85rem 1.1rem;font-weight:600}
+
+@media (max-width:60rem){
+  .tablero{grid-template-columns:1fr;gap:.9rem}
+  .columna{min-height:0;padding-bottom:.2rem}
+}
+@media (max-width:40rem){
+  dialog{border-left:0}
+  .barra{position:static}
+  .grupo{flex:1 1 100%}
+  .grupo button{flex:1;padding:.4rem .3rem}
+  .barra .boton{flex:1}
+}
+</style>
+</head>
+<body>
+
+<div id="acceso" class="portada" hidden>
+  <h1 class="marca">Freba</h1>
+
+  <form id="f-entrar" hidden>
+    <h2>Entra en el tablero de la revista</h2>
+    <div class="campo"><label for="usuario">Usuario</label>
+      <input id="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
+    <div class="campo"><label for="contrasena">Contraseña</label>
+      <input id="contrasena" type="password" autocomplete="current-password" required></div>
+    <p class="error" role="alert" hidden></p>
+    <div class="fila"><button class="boton">Entrar</button>
+      <button type="button" class="texto" id="quitar-clave" hidden>Quitar la clave de este dispositivo</button></div>
+  </form>
+
+  <form id="f-clave" hidden>
+    <h2>Conecta este dispositivo</h2>
+    <p class="nota">Pega la clave de GitHub del tablero. Solo hace falta una vez en cada dispositivo. Si no la tienes, pídesela a quien administra el tablero.</p>
+    <div class="campo"><label for="clave">Clave</label>
+      <input id="clave" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…" required></div>
+    <p class="error" role="alert" hidden></p>
+    <div class="fila"><button class="boton">Conectar</button>
+      <button type="button" class="texto" id="volver">Volver</button></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="cabecera">
+    <h1 class="marca">Freba</h1>
+    <div class="quien"><strong id="yo"></strong><span id="rol"></span><br><button class="texto" id="salir">Salir</button></div>
+  </header>
+  <div class="barra">
+    <div class="grupo" role="group" aria-label="Vista" id="vistas"></div>
+    <div class="grupo" role="group" aria-label="Responsable" id="filtros"></div>
+    <button class="boton" id="nueva" hidden>Añadir tarea</button>
+    <span class="estado" id="estado" role="status"></span>
+  </div>
+  <main id="contenido"></main>
+</div>
+
+<dialog id="ficha" aria-labelledby="ficha-titulo"></dialog>
+<div id="aviso" class="aviso" role="status" popover="manual"></div>
+
+<script>
+'use strict';
+/* ---------- Configuración ---------- */
+const DATOS = { repo: 'oco03/freba-datos', archivo: 'tareas.json' };
+const USUARIAS = {
+  naiara: { nombre: 'Naiara', rol: 'PMO y desarrollo', pmo: true,  h: 'a0de9a34a1c46b6a91ac48c456525c6d1b42d131ac3a3e96a271666177983b0e' },
+  laura:  { nombre: 'Laura',  rol: 'Equipo',           pmo: false, h: '422e288ba6cdc6d9e6d5fc7987e853ecd1c76a9579025510894aeec3b4e5c804' },
+  nuria:  { nombre: 'Nuria',  rol: 'Equipo',           pmo: false, h: '6ab99397cbc18a2c3101ef629dbfaffec80c1187a15515cfc2ec768f83db30f4' },
+};
+const ESTADOS = {
+  pendiente: ['Pendiente', '--pendiente'], curso: ['En curso', '--curso'], revision: ['En revisión', '--revision'],
+  bloqueada: ['Bloqueada', '--bloqueada'], hecha: ['Hecha', '--hecha'],
+};
+const CADA_MS = 20000;
+
+/* ---------- Utilidades ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...hijos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'style') n.style.cssText = v;
+    else if (k in n && k !== 'list') n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...hijos.filter(h => h !== null && h !== undefined && h !== false));
+  return n;
+}
+const memoria = {
+  leer(k) { try { return localStorage.getItem('freba.' + k); } catch { return null; } },
+  poner(k, v) { try { v === null ? localStorage.removeItem('freba.' + k) : localStorage.setItem('freba.' + k, v); } catch {} },
+};
+const nuevoId = () => crypto.randomUUID();
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hoy = () => iso(new Date());
+const aFecha = s => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d, 12); };
+const dias = (a, b) => Math.round((aFecha(b) - aFecha(a)) / 864e5);
+const sumar = (s, n) => { const d = aFecha(s); d.setDate(d.getDate() + n); return iso(d); };
+const corta = s => aFecha(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(Math.abs(dias(hoy(), s)) > 180 && { year: 'numeric' }) });
+const nombre = id => USUARIAS[id]?.nombre ?? id;
+const b64 = t => { let s = ''; for (const x of new TextEncoder().encode(t)) s += String.fromCharCode(x); return btoa(s); };
+const deB64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Reglas: quién puede hacer qué ---------- */
+class ErrorRegla extends Error {}
+const esPmo = u => !!USUARIAS[u]?.pmo;
+const puedeMover = (u, t) => esPmo(u) || t.responsable === u;
+
+function validar(t) {
+  if (!t.titulo?.trim()) throw new ErrorRegla('Escribe un título para la tarea.');
+  if (!/^\d{4}-\d\d-\d\d$/.test(t.inicio) || !/^\d{4}-\d\d-\d\d$/.test(t.fin)) throw new ErrorRegla('Elige la fecha de inicio y la de fin.');
+  if (t.fin < t.inicio) throw new ErrorRegla('La fecha de fin no puede ser anterior a la de inicio.');
+  if (!USUARIAS[t.responsable]) throw new ErrorRegla('Elige una responsable.');
+  if (!ESTADOS[t.estado]) throw new ErrorRegla('Elige un estado.');
+}
+/* Devuelve los datos con el cambio aplicado. Repetir el mismo cambio no lo duplica. */
+function aplicar(datos, c) {
+  const tareas = datos.tareas, i = tareas.findIndex(t => t.id === c.id), t = tareas[i];
+  const con = n => ({ ...datos, tareas: tareas.map((x, j) => j === i ? n : x) });
+  if (['crear', 'editar', 'borrar'].includes(c.tipo) && !esPmo(c.autora)) throw new ErrorRegla('Solo Naiara puede añadir o editar tareas.');
+  if (c.tipo === 'crear') {
+    if (t) return datos;
+    validar(c.tarea);
+    return { ...datos, tareas: [...tareas, { ...c.tarea, id: c.id, comentarios: [] }] };
+  }
+  if (c.tipo === 'borrar') return { ...datos, tareas: tareas.filter(x => x.id !== c.id) };
+  if (!t) throw new ErrorRegla('Esa tarea ya no existe.');
+  if (c.tipo === 'editar') { const n = { ...t, ...c.cambios }; validar(n); return con(n); }
+  if (c.tipo === 'estado') {
+    if (!puedeMover(c.autora, t)) throw new ErrorRegla('Solo puedes cambiar el estado de tus tareas.');
+    if (!ESTADOS[c.estado]) throw new ErrorRegla('Elige un estado.');
+    return con({ ...t, estado: c.estado });
+  }
+  if (c.tipo === 'comentar') {
+    if (t.comentarios.some(x => x.id === c.comentario.id)) return datos;
+    if (!c.comentario.texto.trim()) throw new ErrorRegla('Escribe el comentario antes de enviarlo.');
+    return con({ ...t, comentarios: [...t.comentarios, c.comentario] });
+  }
+  throw new ErrorRegla('Cambio desconocido.');
+}
+function resumen(c, datos) {
+  const q = nombre(c.autora), t = `«${c.tarea?.titulo ?? datos.tareas.find(x => x.id === c.id)?.titulo ?? c.id}»`;
+  return { crear: `${q} añade ${t}`, editar: `${q} edita ${t}`, borrar: `${q} elimina ${t}`,
+    estado: `${q} pasa ${t} a ${ESTADOS[c.estado]?.[0]}`, comentar: `${q} comenta en ${t}` }[c.tipo];
+}
+
+/* ---------- Guardado en GitHub ---------- */
+class ErrorClave extends Error {}
+class ErrorRed extends Error {}
+let clave = memoria.leer('clave'), yo = null;
+let base = { version: 1, tareas: [] }, sha = null, cargado = false, version = 0;
+let cola = [], guardando = false, vista = base, reintento = null;
+
+async function github(ruta, opciones = {}) {
+  let r;
+  try {
+    r = await fetch('https://api.github.com' + ruta, { cache: 'no-store', ...opciones,
+      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + clave, 'X-GitHub-Api-Version': '2022-11-28' } });
+  } catch { throw new ErrorRed('Sin conexión.'); }
+  if (r.status === 401) throw new ErrorClave('Esa clave no es válida o ha caducado.');
+  if (r.status === 429 || (r.status === 403 && (r.headers.get('x-ratelimit-remaining') === '0' || r.headers.has('retry-after')))) throw new ErrorRed('GitHub pide esperar un momento.');
+  if (r.status === 403) throw new ErrorClave('A esa clave le falta el permiso de lectura y escritura (Contents: Read and write).');
+  if (r.status >= 500) throw new ErrorRed('GitHub no responde ahora mismo.');
+  return r;
+}
+const rutaArchivo = () => `/repos/${DATOS.repo}/contents/${DATOS.archivo}`;
+
+async function traer() {
+  const r = await github(rutaArchivo());
+  if (r.status === 404) {
+    if (!(await github(`/repos/${DATOS.repo}`)).ok) throw new ErrorClave('Esa clave no tiene acceso al repositorio freba-datos.');
+    return { datos: { version: 1, tareas: [] }, sha: null };
+  }
+  if (!r.ok) throw new ErrorRed('No se han podido leer las tareas.');
+  const j = await r.json(), datos = JSON.parse(deB64(j.content));
+  if (!Array.isArray(datos.tareas)) throw new ErrorRed('El archivo de tareas está dañado.');
+  return { datos, sha: j.sha };
+}
+async function cargar() {
+  const v = version, x = await traer();
+  if (v !== version || cola.length) return;      // hubo un cambio propio mientras tanto
+  const distinto = !cargado || x.sha !== sha;
+  base = x.datos; sha = x.sha; cargado = true;
+  if (distinto) { recalcular(); pintar(); }
+}
+function recalcular() {
+  vista = cola.reduce((d, c) => { try { return aplicar(d, c); } catch { return d; } }, base);
+}
+async function enviar(c) {
+  for (let i = 0; i < 7; i++) {
+    if (i) { await espera(250 * i + Math.random() * 400); const x = await traer(); base = x.datos; sha = x.sha; }
+    const n = aplicar(base, c);
+    if (n === base) return;
+    const cuerpo = { message: resumen(c, base), content: b64(JSON.stringify(n, null, 2) + '\n') };
+    if (sha) cuerpo.sha = sha;
+    const r = await github(rutaArchivo(), { method: 'PUT', body: JSON.stringify(cuerpo) });
+    if (r.ok) { base = n; sha = (await r.json()).content.sha; return; }
+    if (r.status === 404) throw new ErrorClave('A esa clave le falta acceso de escritura a freba-datos.');
+    if (r.status !== 409 && r.status !== 422) throw new ErrorRed('No se ha podido guardar.');
+  }
+  throw new ErrorRed('Hay muchos cambios a la vez.');
+}
+function cambiar(c) {
+  c = { ...c, autora: yo };
+  try { aplicar(vista, c); } catch (e) { avisar(e.message); return false; }
+  cola.push(c); version++; recalcular(); pintar(); vaciarCola();
+  return true;
+}
+async function vaciarCola() {
+  if (guardando || !cola.length || !clave) return;
+  guardando = true; clearTimeout(reintento); mostrarEstado('Guardando…');
+  while (cola.length) {
+    try { await enviar(cola[0]); cola.shift(); version++; }
+    catch (e) {
+      if (e instanceof ErrorRegla) { cola.shift(); avisar(e.message); continue; }
+      guardando = false;
+      if (e instanceof ErrorClave) { pedirClave(e.message); return; }
+      mostrarEstado(`Cambios sin guardar. ${e.message} Reintentando…`, true);
+      reintento = setTimeout(vaciarCola, 6000);
+      return;
+    }
+  }
+  guardando = false; recalcular(); pintar(); mostrarEstado('Todo guardado');
+}
+async function refrescar() {
+  if (!yo || !clave || guardando || cola.length || document.hidden || $('app').hidden) return;
+  try { await cargar(); if (!cola.length) mostrarEstado('Todo guardado'); }
+  catch (e) { if (e instanceof ErrorClave) pedirClave(e.message); else if (!cola.length) mostrarEstado(`Sin actualizar. ${e.message}`, true); }
+}
+setInterval(refrescar, CADA_MS);
+document.addEventListener('visibilitychange', refrescar);
+addEventListener('online', () => { vaciarCola(); refrescar(); });
+addEventListener('beforeunload', e => { if (cola.length) e.preventDefault(); });
+
+/* ---------- Acceso ---------- */
+async function huella(u, p) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`freba:${u}:${p}`));
+  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function errorEn(form, texto) { const p = form.querySelector('.error'); p.textContent = texto || ''; p.hidden = !texto; }
+function mostrar(que) {
+  if ($('ficha').open) $('ficha').close();
+  $('acceso').hidden = que === 'app'; $('app').hidden = que !== 'app';
+  $('f-entrar').hidden = que !== 'entrar'; $('f-clave').hidden = que !== 'clave';
+  $('quitar-clave').hidden = !clave;
+}
+function pedirEntrada() { mostrar('entrar'); errorEn($('f-entrar')); $('contrasena').value = ''; }
+function pedirClave(motivo) { mostrar('clave'); errorEn($('f-clave'), motivo); $('clave').value = ''; }
+
+async function abrir() {
+  mostrar('app');
+  $('yo').textContent = nombre(yo); $('rol').textContent = USUARIAS[yo].rol; $('nueva').hidden = !esPmo(yo);
+  pintar(); if (cola.length) { vaciarCola(); return; }
+  mostrarEstado('Cargando…');
+  try { await cargar(); mostrarEstado('Todo guardado'); pintar(); }
+  catch (e) { if (e instanceof ErrorClave) pedirClave(e.message); else { mostrarEstado(`Sin actualizar. ${e.message}`, true); pintar(); } }
+}
+$('f-entrar').addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = $('usuario').value.trim().toLowerCase(), p = $('contrasena').value;
+  if (!Object.hasOwn(USUARIAS, u) || await huella(u, p) !== USUARIAS[u].h) { errorEn(e.target, 'El usuario o la contraseña no coinciden.'); return; }
+  yo = u; filtro = 'todas'; memoria.poner('usuaria', u); errorEn(e.target);
+  clave ? abrir() : pedirClave();
+});
+$('f-clave').addEventListener('submit', async e => {
+  e.preventDefault();
+  const b = e.target.querySelector('.boton'), nueva = $('clave').value.trim();
+  if (!/^[\x21-\x7e]+$/.test(nueva)) { errorEn(e.target, 'La clave tiene espacios o caracteres raros. Cópiala de nuevo entera.'); return; }
+  b.disabled = true; b.textContent = 'Conectando…'; clave = nueva;
+  try { await traer(); memoria.poner('clave', nueva); await abrir(); }
+  catch (x) { clave = null; memoria.poner('clave', null); errorEn(e.target, x.message); }
+  b.disabled = false; b.textContent = 'Conectar';
+});
+$('volver').addEventListener('click', () => { yo = null; memoria.poner('usuaria', null); pedirEntrada(); });
+$('quitar-clave').addEventListener('click', () => { clave = null; memoria.poner('clave', null); cargado = false; base = vista = { version: 1, tareas: [] }; sha = null; $('quitar-clave').hidden = true; });
+$('salir').addEventListener('click', () => {
+  if (cola.length) { avisar('Espera a que se guarden los cambios antes de salir.'); return; }
+  yo = null; memoria.poner('usuaria', null); $('contenido').replaceChildren(); pedirEntrada();
+});
+
+/* ---------- Pantalla principal ---------- */
+let modo = 'tablero', filtro = 'todas';
+function mostrarEstado(t, mal) { $('estado').textContent = t; $('estado').classList.toggle('mal', !!mal); }
+let relojAviso;
+function avisar(t) {
+  const a = $('aviso'); a.textContent = t;
+  try { a.hidePopover(); } catch {} try { a.showPopover(); } catch {}
+  clearTimeout(relojAviso); relojAviso = setTimeout(() => { try { a.hidePopover(); } catch {} }, 4500);
+}
+function botones(caja, opciones, actual, alElegir) {
+  caja.replaceChildren(...opciones.map(([v, t]) => el('button', { type: 'button', 'aria-pressed': String(v === actual), onclick: () => alElegir(v) }, t)));
+}
+function selectorEstado(t, extra = {}) {
+  return el('select', { 'aria-label': `Estado de ${t.titulo}`, onchange: e => cambiar({ tipo: 'estado', id: t.id, estado: e.target.value }), ...extra },
+    ...Object.entries(ESTADOS).map(([k, [n]]) => el('option', { value: k, selected: k === t.estado }, n)));
+}
+const tarde = t => t.estado !== 'hecha' && t.fin < hoy();
+const fechas = t => tarde(t) ? el('span', { className: 'tarde' }, `Venció el ${corta(t.fin)}`) : el('span', {}, t.inicio === t.fin ? corta(t.inicio) : `${corta(t.inicio)} a ${corta(t.fin)}`);
+
+function pintar() {
+  if (!yo || $('app').hidden) return;
+  botones($('vistas'), [['tablero', 'Tablero'], ['calendario', 'Calendario']], modo, v => { modo = v; pintar(); });
+  botones($('filtros'), [['todas', 'Todas'], ...Object.entries(USUARIAS).map(([k, u]) => [k, k === yo ? 'Mis tareas' : u.nombre])], filtro, v => { filtro = v; pintar(); });
+  const lista = vista.tareas.filter(t => filtro === 'todas' || t.responsable === filtro)
+    .sort((a, b) => a.fin.localeCompare(b.fin) || a.inicio.localeCompare(b.inicio) || a.titulo.localeCompare(b.titulo));
+  const c = $('contenido');
+  if (!cargado) c.replaceChildren();
+  else if (!lista.length) c.replaceChildren(vacio());
+  else if (modo === 'tablero') c.replaceChildren(tablero(lista));
+  else { const x = c.querySelector('.calendario')?.scrollLeft; const cal = calendario(lista); c.replaceChildren(cal); cal.scrollLeft = x ?? cal._hoy; }
+  actualizarFicha();
+}
+function vacio() {
+  const nada = !vista.tareas.length;
+  return el('section', { className: 'vacio' },
+    el('h2', {}, nada ? 'Todavía no hay tareas' : filtro === yo ? 'No tienes tareas asignadas' : `${nombre(filtro)} no tiene tareas`),
+    el('p', {}, esPmo(yo) ? 'Añade una con sus fechas y su responsable.' : nada ? 'Cuando Naiara añada la primera, aparecerá aquí.' : 'Elige «Todas» para ver el resto del equipo.'),
+    esPmo(yo) && el('button', { className: 'boton', onclick: () => abrirFicha(null) }, 'Añadir tarea'));
+}
+function tablero(lista) {
+  return el('div', { className: 'tablero' }, ...Object.entries(ESTADOS).map(([k, [n, color]]) => {
+    const suyas = lista.filter(t => t.estado === k);
+    const col = el('section', { className: 'columna', style: `--c:var(${color})`, 'aria-label': n,
+      ondragover: e => { if (e.dataTransfer.types.includes('text/freba')) { e.preventDefault(); col.classList.add('encima'); } },
+      ondragleave: e => { if (!col.contains(e.relatedTarget)) col.classList.remove('encima'); },
+      ondrop: e => { e.preventDefault(); col.classList.remove('encima'); const id = e.dataTransfer.getData('text/freba'), t = vista.tareas.find(x => x.id === id);
+        if (t && t.estado !== k) cambiar({ tipo: 'estado', id, estado: k }); } },
+      el('h2', {}, n, el('span', {}, String(suyas.length))),
+      ...(suyas.length ? suyas.map(tarjeta) : [el('p', {}, 'Sin tareas')]));
+    return col;
+  }));
+}
+function tarjeta(t) {
+  const mover = puedeMover(yo, t), n = t.comentarios.length;
+  const a = el('article', { className: 'tarjeta', draggable: mover,
+    ondragstart: e => { e.dataTransfer.setData('text/freba', t.id); e.dataTransfer.effectAllowed = 'move'; a.classList.add('mueve'); },
+    ondragend: () => a.classList.remove('mueve') },
+    el('h3', {}, el('button', { type: 'button', onclick: () => abrirFicha(t.id) }, t.titulo)),
+    el('div', { className: 'datos' }, el('b', {}, nombre(t.responsable)), fechas(t)),
+    n > 0 && el('div', { className: 'datos' }, n === 1 ? '1 comentario' : `${n} comentarios`),
+    mover && selectorEstado(t));
+  return a;
+}
+function calendario(lista) {
+  const D = 20, h = hoy();
+  let ini = [h, ...lista.map(t => t.inicio)].sort()[0], fin = [h, ...lista.map(t => t.fin)].sort().at(-1);
+  ini = sumar(ini, -3); ini = sumar(ini, -((aFecha(ini).getDay() + 6) % 7));
+  const total = Math.max(dias(ini, fin) + 15, Math.ceil(innerWidth / D));
+  const cab = el('div', { className: 'meses' });
+  for (let i = 0; i < total; i++) {
+    const f = aFecha(sumar(ini, i));
+    if (i === 0 || f.getDate() === 1) {
+      const quedan = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate() - f.getDate() + 1;
+      if (quedan > 7) cab.append(el('div', { className: 'mes', style: `left:${i * D}px;width:${Math.min(quedan, total - i) * D}px` }, el('span', {}, f.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))));
+    }
+    if (i % 7 === 0) cab.append(el('span', { className: 'dia', style: `left:${i * D}px` }, String(f.getDate())));
+  }
+  const x = dias(ini, h) * D;
+  const filas = [...lista].sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fin.localeCompare(b.fin)).map(t =>
+    el('button', { type: 'button', className: 'linea', onclick: () => abrirFicha(t.id) },
+      el('span', { className: 'nombre' }, t.titulo, el('small', { className: tarde(t) ? 'tarde' : '' }, `${nombre(t.responsable)}, ${ESTADOS[t.estado][0].toLowerCase()}${tarde(t) ? ', fuera de plazo' : ''}`)),
+      el('span', { className: 'tramo', style: `left:${dias(ini, t.inicio) * D}px;width:${(dias(t.inicio, t.fin) + 1) * D}px;--c:var(${ESTADOS[t.estado][1]})` })));
+  const cal = el('div', { className: 'calendario' }, el('div', { className: 'plano', style: `width:${total * D}px` }, cab,
+    el('div', { className: 'hoy', style: `left:${x + D / 2}px` }, el('span', {}, 'Hoy')), ...filas));
+  cal._hoy = Math.max(0, x - 80);
+  return cal;
+}
+
+/* ---------- Ficha de la tarea ---------- */
+let abierta = null;           // { id, ... } mientras la ficha está abierta
+const ficha = $('ficha');
+$('nueva').addEventListener('click', () => abrirFicha(null));
+ficha.addEventListener('close', () => { abierta = null; ficha.replaceChildren(); });
+ficha.addEventListener('click', e => { if (e.target === ficha) intentarCerrar(); });
+ficha.addEventListener('cancel', e => { if (hayEscrito() && !confirm('Hay cambios sin guardar en la ficha. ¿Cerrarla?')) e.preventDefault(); });
+function hayEscrito() {
+  if (!abierta) return false;
+  const f = $('f-tarea'), c = $('comentario');
+  return !!(c?.value.trim() || (f && JSON.stringify(leer(f)) !== abierta.original));
+}
+function intentarCerrar() { if (!hayEscrito() || confirm('Hay cambios sin guardar en la ficha. ¿Cerrarla?')) ficha.close(); }
+const leer = f => ({ titulo: f.titulo.value.trim(), descripcion: f.descripcion.value.trim(), inicio: f.inicio.value, fin: f.fin.value, responsable: f.responsable.value, estado: f.estado.value });
+const campo = (id, texto, control) => el('div', { className: 'campo' }, el('label', { htmlFor: id }, texto), Object.assign(control, { id, name: id }));
+
+function abrirFicha(id) {
+  const t = id && vista.tareas.find(x => x.id === id);
+  if (id && !t) return;
+  abierta = { id };
+  const cuerpo = el('div', { className: 'ficha' }, el('div', { className: 'cerrar' }, el('button', { type: 'button', className: 'texto', onclick: intentarCerrar }, 'Cerrar')));
+  cuerpo.append(el('h2', { id: 'ficha-titulo' }, t ? t.titulo : 'Nueva tarea'));
+  cuerpo.append(esPmo(yo) ? formulario(t) : el('div', { id: 'lectura' }));
+  if (t) cuerpo.append(comentarios());
+  ficha.replaceChildren(cuerpo);
+  const f = $('f-tarea'); if (f) abierta.original = JSON.stringify(leer(f));
+  if (!ficha.open) ficha.showModal();
+  actualizarFicha(); ficha.scrollTop = 0;
+  if (!t) $('titulo').focus();
+}
+function formulario(t) {
+  const v = t ?? { titulo: '', descripcion: '', inicio: hoy(), fin: sumar(hoy(), 7), responsable: '', estado: 'pendiente' };
+  const f = el('form', { id: 'f-tarea', noValidate: true, onsubmit: e => {
+    e.preventDefault(); const n = leer(f);
+    try { validar(n); } catch (x) { errorEn(f, x.message); return; }
+    if (!t) { if (cambiar({ tipo: 'crear', id: nuevoId(), tarea: n })) { ficha.close(); avisar('Tarea añadida'); } return; }
+    const antes = JSON.parse(abierta.original), cambios = Object.fromEntries(Object.entries(n).filter(([k, x]) => x !== antes[k]));
+    if (Object.keys(cambios).length && !cambiar({ tipo: 'editar', id: t.id, cambios })) return;
+    if ($('comentario')?.value.trim()) { abierta.original = JSON.stringify(n); errorEn(f); avisar('Cambios guardados. Te queda un comentario por enviar.'); return; }
+    ficha.close(); avisar('Cambios guardados');
+  } },
+    campo('titulo', 'Título', el('input', { value: v.titulo, maxLength: 140, autocomplete: 'off' })),
+    campo('descripcion', 'Descripción', el('textarea', { value: v.descripcion ?? '' })),
+    campo('responsable', 'Responsable', el('select', {}, el('option', { value: '', disabled: true, selected: !v.responsable }, 'Elige una persona'),
+      ...Object.entries(USUARIAS).map(([k, u]) => el('option', { value: k, selected: k === v.responsable }, u.nombre)))),
+    el('div', { className: 'dos' }, campo('inicio', 'Inicio', el('input', { type: 'date', value: v.inicio })), campo('fin', 'Fin', el('input', { type: 'date', value: v.fin }))),
+    campo('estado-tarea', 'Estado', el('select', {}, ...Object.entries(ESTADOS).map(([k, [n]]) => el('option', { value: k, selected: k === v.estado }, n)))),
+    el('p', { className: 'error', role: 'alert', hidden: true }),
+    el('div', { className: 'acciones' }, el('button', { className: 'boton' }, t ? 'Guardar cambios' : 'Añadir tarea'),
+      t && el('button', { type: 'button', className: 'boton peligro', onclick: () => {
+        if (confirm(`¿Eliminar «${t.titulo}» y sus comentarios?`) && cambiar({ tipo: 'borrar', id: t.id })) { if (ficha.open) ficha.close(); avisar('Tarea eliminada'); }
+      } }, 'Eliminar')));
+  f.querySelector('#estado-tarea').name = 'estado';
+  return f;
+}
+function comentarios() {
+  return el('section', { className: 'comentarios' }, el('h3', {}, 'Comentarios'), el('ul', { id: 'lista-comentarios' }),
+    el('form', { onsubmit: e => {
+      e.preventDefault(); const c = $('comentario');
+      if (cambiar({ tipo: 'comentar', id: abierta.id, comentario: { id: nuevoId(), autora: yo, fecha: new Date().toISOString(), texto: c.value.trim() } })) c.value = '';
+    } }, el('label', { htmlFor: 'comentario' }, 'Escribe un comentario'), el('textarea', { id: 'comentario' }), el('button', { className: 'boton claro' }, 'Comentar')));
+}
+/* Refresca la ficha abierta sin tocar lo que se esté escribiendo. */
+function actualizarFicha() {
+  if (!abierta?.id || !ficha.open) return;
+  const t = vista.tareas.find(x => x.id === abierta.id);
+  if (!t) { ficha.close(); avisar('Esta tarea se ha eliminado.'); return; }
+  $('lista-comentarios').replaceChildren(...(t.comentarios.length ? t.comentarios.map(c => el('li', {},
+    el('strong', {}, nombre(c.autora)), el('time', { dateTime: c.fecha }, new Date(c.fecha).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), el('p', {}, c.texto))) : [el('li', {}, 'Nadie ha comentado todavía.')]));
+  const l = $('lectura');
+  if (l) {
+    $('ficha-titulo').textContent = t.titulo;
+    l.replaceChildren(...[t.descripcion && el('p', { className: 'descripcion' }, t.descripcion),
+      el('dl', {}, el('dt', {}, 'Responsable'), el('dd', {}, nombre(t.responsable)), el('dt', {}, 'Fechas'), el('dd', {}, `${corta(t.inicio)} a ${corta(t.fin)}`, tarde(t) && el('span', { className: 'tarde' }, ' (fuera de plazo)')),
+        ...(puedeMover(yo, t) ? [] : [el('dt', {}, 'Estado'), el('dd', {}, ESTADOS[t.estado][0])])),
+      puedeMover(yo, t) && el('div', { className: 'campo' }, el('label', { htmlFor: 'estado-mio' }, 'Estado'), selectorEstado(t, { id: 'estado-mio' }))].filter(Boolean));
+  } else {
+    // Naiara: si no ha tocado el formulario, se pone al día con lo que hayan cambiado las demás
+    const f = $('f-tarea');
+    if (f && JSON.stringify(leer(f)) === abierta.original) {
+      for (const k of ['titulo', 'descripcion', 'inicio', 'fin', 'responsable', 'estado']) f.elements[k].value = t[k] ?? '';
+      $('ficha-titulo').textContent = t.titulo; abierta.original = JSON.stringify(leer(f));
+    }
+  }
+}
+
+/* ---------- Inicio ---------- */
+const guardada = memoria.leer('usuaria');
+if (guardada && Object.hasOwn(USUARIAS, guardada)) { yo = guardada; clave ? abrir() : pedirClave(); } else pedirEntrada();
+</script>
+</body>
+</html>
