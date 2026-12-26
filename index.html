@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://bvaqfzlouwjolxteluru.supabase.co; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#A9DAEA">
@@ -52,10 +52,6 @@ textarea{min-height:6rem;resize:vertical;display:block}
 .portada h2{font-size:1.5rem;line-height:1.2;margin-bottom:1.2rem}
 .portada input{border-color:var(--tinta)}
 .portada .error{color:#8A0F26}
-.portada ol{margin:0 0 1.2rem;padding-left:1.2rem}
-.portada li{margin-bottom:.35rem}
-.portada a{color:inherit}
-.portada .nota{margin-bottom:1.2rem}
 .portada .fila{display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
 
 /* Cabecera */
@@ -64,7 +60,6 @@ textarea{min-height:6rem;resize:vertical;display:block}
 .quien{text-align:right;padding-bottom:.35rem;line-height:1.25}
 .quien strong{display:block}
 .quien .texto{padding:.35rem 0}
-.enlaces{display:flex;gap:1rem;justify-content:flex-end}
 .barra{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--tinta);padding:.6rem clamp(1rem,3vw,2.25rem);display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center}
 .grupo{display:flex;gap:.25rem}
 .grupo button{min-height:44px;border:0;background:none;padding:.4rem .7rem;color:var(--tinta-2);font-weight:600}
@@ -151,32 +146,22 @@ dialog::backdrop{background:rgba(20,33,61,.45)}
 <div id="acceso" class="portada" hidden>
   <h1 class="marca">Freba</h1>
 
-  <form id="f-entrar" hidden>
+  <form id="f-entrar">
     <h2>Entra en el tablero de la revista</h2>
     <div class="campo"><label for="usuario">Usuario</label>
       <input id="usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></div>
     <div class="campo"><label for="contrasena">Contraseña</label>
       <input id="contrasena" type="password" autocomplete="current-password" required></div>
     <p class="error" role="alert" hidden></p>
-    <div class="fila"><button class="boton">Entrar</button>
-      <button type="button" class="texto" id="quitar-clave" hidden>Quitar la clave de este dispositivo</button></div>
+    <div class="fila"><button class="boton">Entrar</button></div>
   </form>
 
-  <form id="f-clave" hidden>
-    <h2>Conecta este dispositivo</h2>
-    <p class="nota">Pega la clave de GitHub del tablero. Si no la tienes, pide a Naiara el enlace de invitación y ábrelo en este dispositivo: después entrarás solo con tu usuario y contraseña.</p>
-    <div class="campo"><label for="clave">Clave</label>
-      <input id="clave" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…" required></div>
-    <p class="error" role="alert" hidden></p>
-    <div class="fila"><button class="boton">Conectar</button>
-      <button type="button" class="texto" id="volver">Volver</button></div>
-  </form>
 </div>
 
 <div id="app" hidden>
   <header class="cabecera">
     <h1 class="marca">Freba</h1>
-    <div class="quien"><strong id="yo"></strong><span id="rol"></span><div class="enlaces"><button class="texto" id="invitar" hidden>Invitar</button><button class="texto" id="salir">Salir</button></div></div>
+    <div class="quien"><strong id="yo"></strong><span id="rol"></span><br><button class="texto" id="salir">Salir</button></div>
   </header>
   <div class="barra">
     <div class="grupo" role="group" aria-label="Vista" id="vistas"></div>
@@ -193,11 +178,13 @@ dialog::backdrop{background:rgba(20,33,61,.45)}
 <script>
 'use strict';
 /* ---------- Configuración ---------- */
-const DATOS = { repo: 'oco03/freba-datos', archivo: 'tareas.json' };
+const SERVIDOR = 'https://bvaqfzlouwjolxteluru.supabase.co/rest/v1/rpc/';
+const CLAVE_PUBLICA = 'sb_publishable_898ZP5UGnZoTVPvFPwggdQ_NQT_pyOG';   // pública por diseño: sin sesión no da acceso a nada
+/* Los permisos y las contraseñas se comprueban en el servidor; esto solo decide qué se muestra. */
 const USUARIAS = {
-  naiara: { nombre: 'Naiara', rol: 'PMO y desarrollo', pmo: true,  h: 'a0de9a34a1c46b6a91ac48c456525c6d1b42d131ac3a3e96a271666177983b0e' },
-  laura:  { nombre: 'Laura',  rol: 'Equipo',           pmo: false, h: '422e288ba6cdc6d9e6d5fc7987e853ecd1c76a9579025510894aeec3b4e5c804' },
-  nuria:  { nombre: 'Nuria',  rol: 'Equipo',           pmo: false, h: '6ab99397cbc18a2c3101ef629dbfaffec80c1187a15515cfc2ec768f83db30f4' },
+  naiara: { nombre: 'Naiara', rol: 'PMO y desarrollo', pmo: true },
+  laura:  { nombre: 'Laura',  rol: 'Equipo',           pmo: false },
+  nuria:  { nombre: 'Nuria',  rol: 'Equipo',           pmo: false },
 };
 const ESTADOS = {
   pendiente: ['Pendiente', '--pendiente'], curso: ['En curso', '--curso'], revision: ['En revisión', '--revision'],
@@ -231,9 +218,6 @@ const dias = (a, b) => Math.round((aFecha(b) - aFecha(a)) / 864e5);
 const sumar = (s, n) => { const d = aFecha(s); d.setDate(d.getDate() + n); return iso(d); };
 const corta = s => aFecha(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(Math.abs(dias(hoy(), s)) > 180 && { year: 'numeric' }) });
 const nombre = id => USUARIAS[id]?.nombre ?? id;
-const b64 = t => { let s = ''; for (const x of new TextEncoder().encode(t)) s += String.fromCharCode(x); return btoa(s); };
-const deB64 = t => new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
-const espera = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- Reglas: quién puede hacer qué ---------- */
 class ErrorRegla extends Error {}
@@ -272,67 +256,34 @@ function aplicar(datos, c) {
   }
   throw new ErrorRegla('Cambio desconocido.');
 }
-function resumen(c, datos) {
-  const q = nombre(c.autora), t = `«${c.tarea?.titulo ?? datos.tareas.find(x => x.id === c.id)?.titulo ?? c.id}»`;
-  return { crear: `${q} añade ${t}`, editar: `${q} edita ${t}`, borrar: `${q} elimina ${t}`,
-    estado: `${q} pasa ${t} a ${ESTADOS[c.estado]?.[0]}`, comentar: `${q} comenta en ${t}` }[c.tipo];
-}
-
-/* ---------- Guardado en GitHub ---------- */
-class ErrorClave extends Error {}
+/* ---------- Guardado ---------- */
+class ErrorSesion extends Error {}
 class ErrorRed extends Error {}
-let clave = memoria.leer('clave'), yo = null;
-let base = { version: 1, tareas: [] }, sha = null, cargado = false, version = 0;
+let sesion = memoria.leer('sesion'), yo = null;
+let base = { tareas: [] }, cargado = false, version = 0;
 let cola = [], guardando = false, vista = base, reintento = null;
 
-async function github(ruta, opciones = {}) {
+async function servidor(funcion, datos) {
   let r;
   try {
-    r = await fetch('https://api.github.com' + ruta, { cache: 'no-store', ...opciones,
-      headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + clave, 'X-GitHub-Api-Version': '2022-11-28' } });
+    r = await fetch(SERVIDOR + funcion, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(15000),
+      headers: { apikey: CLAVE_PUBLICA, 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
   } catch { throw new ErrorRed('Sin conexión.'); }
-  if (r.status === 401) throw new ErrorClave('Esa clave no es válida o ha caducado.');
-  if (r.status === 429 || (r.status === 403 && (r.headers.get('x-ratelimit-remaining') === '0' || r.headers.has('retry-after')))) throw new ErrorRed('GitHub pide esperar un momento.');
-  if (r.status === 403) throw new ErrorClave('A esa clave le falta el permiso de lectura y escritura (Contents: Read and write).');
-  if (r.status >= 500) throw new ErrorRed('GitHub no responde ahora mismo.');
-  return r;
-}
-const rutaArchivo = () => `/repos/${DATOS.repo}/contents/${DATOS.archivo}`;
-
-async function traer() {
-  const r = await github(rutaArchivo());
-  if (r.status === 404) {
-    if (!(await github(`/repos/${DATOS.repo}`)).ok) throw new ErrorClave('Esa clave no tiene acceso al repositorio freba-datos.');
-    return { datos: { version: 1, tareas: [] }, sha: null };
-  }
-  if (!r.ok) throw new ErrorRed('No se han podido leer las tareas.');
-  const j = await r.json(), datos = JSON.parse(deB64(j.content));
-  if (!Array.isArray(datos.tareas)) throw new ErrorRed('El archivo de tareas está dañado.');
-  return { datos, sha: j.sha };
+  if (r.status >= 500 || r.status === 408 || r.status === 429) throw new ErrorRed('El servidor no responde ahora mismo.');
+  if (!r.ok) throw new ErrorRegla('El servidor no ha aceptado la petición.');
+  const j = r.status === 204 ? null : await r.json().catch(() => { throw new ErrorRed('Respuesta incompleta.'); });
+  if (j?.error) throw new (j.tipo === 'sesion' ? ErrorSesion : ErrorRegla)(j.error);
+  return j;
 }
 async function cargar() {
-  const v = version, x = await traer();
-  if (v !== version || cola.length) return;      // hubo un cambio propio mientras tanto
-  const distinto = !cargado || x.sha !== sha;
-  base = x.datos; sha = x.sha; cargado = true;
+  const v = version, x = await servidor('freba_leer', { p_sesion: sesion });
+  if (v !== version || cola.length || !yo) return;      // hubo un cambio propio mientras tanto
+  const distinto = !cargado || JSON.stringify(x) !== JSON.stringify(base);
+  base = x; cargado = true;
   if (distinto) { recalcular(); pintar(); }
 }
 function recalcular() {
   vista = cola.reduce((d, c) => { try { return aplicar(d, c); } catch { return d; } }, base);
-}
-async function enviar(c) {
-  for (let i = 0; i < 7; i++) {
-    if (i) { await espera(250 * i + Math.random() * 400); const x = await traer(); base = x.datos; sha = x.sha; }
-    const n = aplicar(base, c);
-    if (n === base) return;
-    const cuerpo = { message: resumen(c, base), content: b64(JSON.stringify(n, null, 2) + '\n') };
-    if (sha) cuerpo.sha = sha;
-    const r = await github(rutaArchivo(), { method: 'PUT', body: JSON.stringify(cuerpo) });
-    if (r.ok) { base = n; sha = (await r.json()).content.sha; return; }
-    if (r.status === 404) throw new ErrorClave('A esa clave le falta acceso de escritura a freba-datos.');
-    if (r.status !== 409 && r.status !== 422) throw new ErrorRed('No se ha podido guardar.');
-  }
-  throw new ErrorRed('Hay muchos cambios a la vez.');
 }
 function cambiar(c) {
   c = { ...c, autora: yo };
@@ -341,14 +292,14 @@ function cambiar(c) {
   return true;
 }
 async function vaciarCola() {
-  if (guardando || !cola.length || !clave) return;
+  if (guardando || !cola.length || !sesion) return;
   guardando = true; clearTimeout(reintento); mostrarEstado('Guardando…');
   while (cola.length) {
-    try { await enviar(cola[0]); cola.shift(); version++; }
+    try { base = await servidor('freba_cambiar', { p_sesion: sesion, p_cambio: cola[0] }); cargado = true; cola.shift(); version++; }
     catch (e) {
       if (e instanceof ErrorRegla) { cola.shift(); avisar(e.message); continue; }
       guardando = false;
-      if (e instanceof ErrorClave) { pedirClave(e.message); return; }
+      if (e instanceof ErrorSesion) { pedirEntrada(e.message); return; }
       mostrarEstado(`Cambios sin guardar. ${e.message} Reintentando…`, true);
       reintento = setTimeout(vaciarCola, 6000);
       return;
@@ -357,9 +308,9 @@ async function vaciarCola() {
   guardando = false; recalcular(); pintar(); mostrarEstado('Todo guardado');
 }
 async function refrescar() {
-  if (!yo || !clave || guardando || cola.length || document.hidden || $('app').hidden) return;
+  if (!yo || !sesion || guardando || cola.length || document.hidden || $('app').hidden) return;
   try { await cargar(); if (!cola.length) mostrarEstado('Todo guardado'); }
-  catch (e) { if (e instanceof ErrorClave) pedirClave(e.message); else if (!cola.length) mostrarEstado(`Sin actualizar. ${e.message}`, true); }
+  catch (e) { if (e instanceof ErrorSesion) pedirEntrada(e.message); else if (!cola.length) mostrarEstado(`Sin actualizar. ${e.message}`, true); }
 }
 setInterval(refrescar, CADA_MS);
 document.addEventListener('visibilitychange', refrescar);
@@ -367,57 +318,40 @@ addEventListener('online', () => { vaciarCola(); refrescar(); });
 addEventListener('beforeunload', e => { if (cola.length) e.preventDefault(); });
 
 /* ---------- Acceso ---------- */
-async function huella(u, p) {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`freba:${u}:${p}`));
-  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
 function errorEn(form, texto) { const p = form.querySelector('.error'); p.textContent = texto || ''; p.hidden = !texto; }
 function mostrar(que) {
   if ($('ficha').open) $('ficha').close();
   $('acceso').hidden = que === 'app'; $('app').hidden = que !== 'app';
-  $('f-entrar').hidden = que !== 'entrar'; $('f-clave').hidden = que !== 'clave';
-  $('quitar-clave').hidden = !clave;
 }
-function pedirEntrada() { mostrar('entrar'); errorEn($('f-entrar')); $('contrasena').value = ''; }
-function pedirClave(motivo) { mostrar('clave'); errorEn($('f-clave'), motivo); $('clave').value = ''; }
+function pedirEntrada(motivo) {
+  sesion = null; memoria.poner('sesion', null); memoria.poner('usuaria', null);
+  mostrar('entrar'); errorEn($('f-entrar'), motivo); $('contrasena').value = '';
+}
 
 async function abrir() {
   mostrar('app');
-  $('yo').textContent = nombre(yo); $('rol').textContent = USUARIAS[yo].rol; $('nueva').hidden = $('invitar').hidden = !esPmo(yo);
+  $('yo').textContent = nombre(yo); $('rol').textContent = USUARIAS[yo].rol; $('nueva').hidden = !esPmo(yo);
   pintar(); if (cola.length) { vaciarCola(); return; }
   mostrarEstado('Cargando…');
   try { await cargar(); mostrarEstado('Todo guardado'); pintar(); }
-  catch (e) { if (e instanceof ErrorClave) pedirClave(e.message); else { mostrarEstado(`Sin actualizar. ${e.message}`, true); pintar(); } }
+  catch (e) { if (e instanceof ErrorSesion) pedirEntrada(e.message); else { mostrarEstado(`Sin actualizar. ${e.message}`, true); pintar(); } }
 }
 $('f-entrar').addEventListener('submit', async e => {
   e.preventDefault();
-  const u = $('usuario').value.trim().toLowerCase(), p = $('contrasena').value;
-  if (!Object.hasOwn(USUARIAS, u) || await huella(u, p) !== USUARIAS[u].h) { errorEn(e.target, 'El usuario o la contraseña no coinciden.'); return; }
-  yo = u; filtro = 'todas'; memoria.poner('usuaria', u); errorEn(e.target);
-  clave ? abrir() : pedirClave();
-});
-$('f-clave').addEventListener('submit', async e => {
-  e.preventDefault();
-  const b = e.target.querySelector('.boton'), nueva = $('clave').value.trim();
-  if (!/^[\x21-\x7e]+$/.test(nueva)) { errorEn(e.target, 'La clave tiene espacios o caracteres raros. Cópiala de nuevo entera.'); return; }
-  b.disabled = true; b.textContent = 'Conectando…'; clave = nueva;
-  try { await traer(); memoria.poner('clave', nueva); await abrir(); }
-  catch (x) { clave = null; memoria.poner('clave', null); errorEn(e.target, x.message); }
-  b.disabled = false; b.textContent = 'Conectar';
-});
-$('volver').addEventListener('click', () => { yo = null; memoria.poner('usuaria', null); pedirEntrada(); });
-$('quitar-clave').addEventListener('click', () => { clave = null; memoria.poner('clave', null); cargado = false; base = vista = { version: 1, tareas: [] }; sha = null; $('quitar-clave').hidden = true; });
-$('invitar').addEventListener('click', async () => {
-  // La clave va detrás de la almohadilla (#): el navegador no la envía a ningún servidor
-  const url = `${location.origin}${location.pathname}#clave=${encodeURIComponent(clave)}`;
+  const b = e.target.querySelector('.boton'); b.disabled = true; b.textContent = 'Entrando…'; errorEn(e.target);
   try {
-    if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Tablero de Freba', url });
-    else { await navigator.clipboard.writeText(url); avisar('Enlace copiado. Envíalo en privado: da acceso al tablero.'); }
-  } catch (e) { if (e.name !== 'AbortError') avisar('No se ha podido copiar el enlace. Prueba con otro navegador.'); }
+    const x = await servidor('freba_entrar', { p_usuaria: $('usuario').value.trim(), p_contrasena: $('contrasena').value });
+    yo = x.usuaria; sesion = x.sesion; filtro = 'todas';
+    memoria.poner('usuaria', yo); memoria.poner('sesion', sesion);
+    cola = cola.filter(c => c.autora === yo);
+    $('contrasena').value = ''; abrir();
+  } catch (x) { errorEn(e.target, x.message); }
+  b.disabled = false; b.textContent = 'Entrar';
 });
 $('salir').addEventListener('click', () => {
   if (cola.length) { avisar('Espera a que se guarden los cambios antes de salir.'); return; }
-  yo = null; memoria.poner('usuaria', null); $('contenido').replaceChildren(); pedirEntrada();
+  servidor('freba_salir', { p_sesion: sesion }).catch(() => {});
+  yo = null; version++; base = vista = { tareas: [] }; cargado = false; $('contenido').replaceChildren(); pedirEntrada();
 });
 
 /* ---------- Pantalla principal ---------- */
@@ -550,7 +484,7 @@ function formulario(t) {
     ficha.close(); avisar('Cambios guardados');
   } },
     campo('titulo', 'Título', el('input', { value: v.titulo, maxLength: 140, autocomplete: 'off' })),
-    campo('descripcion', 'Descripción', el('textarea', { value: v.descripcion ?? '' })),
+    campo('descripcion', 'Descripción', el('textarea', { value: v.descripcion ?? '', maxLength: 5000 })),
     campo('responsable', 'Responsable', el('select', {}, el('option', { value: '', disabled: true, selected: !v.responsable }, 'Elige una persona'),
       ...Object.entries(USUARIAS).map(([k, u]) => el('option', { value: k, selected: k === v.responsable }, u.nombre)))),
     el('div', { className: 'dos' }, campo('inicio', 'Inicio', el('input', { type: 'date', value: v.inicio })), campo('fin', 'Fin', el('input', { type: 'date', value: v.fin }))),
@@ -568,7 +502,7 @@ function comentarios() {
     el('form', { onsubmit: e => {
       e.preventDefault(); const c = $('comentario');
       if (cambiar({ tipo: 'comentar', id: abierta.id, comentario: { id: nuevoId(), autora: yo, fecha: new Date().toISOString(), texto: c.value.trim() } })) c.value = '';
-    } }, el('label', { htmlFor: 'comentario' }, 'Escribe un comentario'), el('textarea', { id: 'comentario' }), el('button', { className: 'boton claro' }, 'Comentar')));
+    } }, el('label', { htmlFor: 'comentario' }, 'Escribe un comentario'), el('textarea', { id: 'comentario', maxLength: 5000 }), el('button', { className: 'boton claro' }, 'Comentar')));
 }
 /* Refresca la ficha abierta sin tocar lo que se esté escribiendo. */
 function actualizarFicha() {
@@ -595,22 +529,9 @@ function actualizarFicha() {
 }
 
 /* ---------- Inicio ---------- */
-async function usarInvitacion() {
-  const m = location.hash.match(/^#clave=(.+)$/);
-  if (!m) return;
-  history.replaceState(null, '', location.pathname);      // que no quede en la barra ni en el historial
-  let nueva; try { nueva = decodeURIComponent(m[1]); } catch { return; }
-  if (!/^[\x21-\x7e]+$/.test(nueva)) return;
-  const anterior = clave; clave = nueva;
-  try { await traer(); } catch (e) { if (e instanceof ErrorClave) { clave = anterior; return; } }
-  memoria.poner('clave', clave);
-}
-addEventListener('hashchange', () => { if (location.hash.startsWith('#clave=')) location.reload(); });
-(async () => {
-  await usarInvitacion();
-  const guardada = memoria.leer('usuaria');
-  if (guardada && Object.hasOwn(USUARIAS, guardada)) { yo = guardada; clave ? abrir() : pedirClave(); } else pedirEntrada();
-})();
+memoria.poner('clave', null);      // resto de una versión anterior
+const guardada = memoria.leer('usuaria');
+if (sesion && guardada && Object.hasOwn(USUARIAS, guardada)) { yo = guardada; abrir(); } else pedirEntrada();
 </script>
 </body>
 </html>
