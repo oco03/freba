@@ -64,6 +64,7 @@ textarea{min-height:6rem;resize:vertical;display:block}
 .quien{text-align:right;padding-bottom:.35rem;line-height:1.25}
 .quien strong{display:block}
 .quien .texto{padding:.35rem 0}
+.enlaces{display:flex;gap:1rem;justify-content:flex-end}
 .barra{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--tinta);padding:.6rem clamp(1rem,3vw,2.25rem);display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;align-items:center}
 .grupo{display:flex;gap:.25rem}
 .grupo button{min-height:44px;border:0;background:none;padding:.4rem .7rem;color:var(--tinta-2);font-weight:600}
@@ -163,7 +164,7 @@ dialog::backdrop{background:rgba(20,33,61,.45)}
 
   <form id="f-clave" hidden>
     <h2>Conecta este dispositivo</h2>
-    <p class="nota">Pega la clave de GitHub del tablero. Solo hace falta una vez en cada dispositivo. Si no la tienes, pídesela a quien administra el tablero.</p>
+    <p class="nota">Pega la clave de GitHub del tablero. Si no la tienes, pide a Naiara el enlace de invitación y ábrelo en este dispositivo: después entrarás solo con tu usuario y contraseña.</p>
     <div class="campo"><label for="clave">Clave</label>
       <input id="clave" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="github_pat_…" required></div>
     <p class="error" role="alert" hidden></p>
@@ -175,7 +176,7 @@ dialog::backdrop{background:rgba(20,33,61,.45)}
 <div id="app" hidden>
   <header class="cabecera">
     <h1 class="marca">Freba</h1>
-    <div class="quien"><strong id="yo"></strong><span id="rol"></span><br><button class="texto" id="salir">Salir</button></div>
+    <div class="quien"><strong id="yo"></strong><span id="rol"></span><div class="enlaces"><button class="texto" id="invitar" hidden>Invitar</button><button class="texto" id="salir">Salir</button></div></div>
   </header>
   <div class="barra">
     <div class="grupo" role="group" aria-label="Vista" id="vistas"></div>
@@ -382,7 +383,7 @@ function pedirClave(motivo) { mostrar('clave'); errorEn($('f-clave'), motivo); $
 
 async function abrir() {
   mostrar('app');
-  $('yo').textContent = nombre(yo); $('rol').textContent = USUARIAS[yo].rol; $('nueva').hidden = !esPmo(yo);
+  $('yo').textContent = nombre(yo); $('rol').textContent = USUARIAS[yo].rol; $('nueva').hidden = $('invitar').hidden = !esPmo(yo);
   pintar(); if (cola.length) { vaciarCola(); return; }
   mostrarEstado('Cargando…');
   try { await cargar(); mostrarEstado('Todo guardado'); pintar(); }
@@ -406,6 +407,14 @@ $('f-clave').addEventListener('submit', async e => {
 });
 $('volver').addEventListener('click', () => { yo = null; memoria.poner('usuaria', null); pedirEntrada(); });
 $('quitar-clave').addEventListener('click', () => { clave = null; memoria.poner('clave', null); cargado = false; base = vista = { version: 1, tareas: [] }; sha = null; $('quitar-clave').hidden = true; });
+$('invitar').addEventListener('click', async () => {
+  // La clave va detrás de la almohadilla (#): el navegador no la envía a ningún servidor
+  const url = `${location.origin}${location.pathname}#clave=${encodeURIComponent(clave)}`;
+  try {
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'Tablero de Freba', url });
+    else { await navigator.clipboard.writeText(url); avisar('Enlace copiado. Envíalo en privado: da acceso al tablero.'); }
+  } catch (e) { if (e.name !== 'AbortError') avisar('No se ha podido copiar el enlace. Prueba con otro navegador.'); }
+});
 $('salir').addEventListener('click', () => {
   if (cola.length) { avisar('Espera a que se guarden los cambios antes de salir.'); return; }
   yo = null; memoria.poner('usuaria', null); $('contenido').replaceChildren(); pedirEntrada();
@@ -586,8 +595,22 @@ function actualizarFicha() {
 }
 
 /* ---------- Inicio ---------- */
-const guardada = memoria.leer('usuaria');
-if (guardada && Object.hasOwn(USUARIAS, guardada)) { yo = guardada; clave ? abrir() : pedirClave(); } else pedirEntrada();
+async function usarInvitacion() {
+  const m = location.hash.match(/^#clave=(.+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname);      // que no quede en la barra ni en el historial
+  let nueva; try { nueva = decodeURIComponent(m[1]); } catch { return; }
+  if (!/^[\x21-\x7e]+$/.test(nueva)) return;
+  const anterior = clave; clave = nueva;
+  try { await traer(); } catch (e) { if (e instanceof ErrorClave) { clave = anterior; return; } }
+  memoria.poner('clave', clave);
+}
+addEventListener('hashchange', () => { if (location.hash.startsWith('#clave=')) location.reload(); });
+(async () => {
+  await usarInvitacion();
+  const guardada = memoria.leer('usuaria');
+  if (guardada && Object.hasOwn(USUARIAS, guardada)) { yo = guardada; clave ? abrir() : pedirClave(); } else pedirEntrada();
+})();
 </script>
 </body>
 </html>
